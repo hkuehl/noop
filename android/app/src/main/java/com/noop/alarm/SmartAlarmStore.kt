@@ -48,6 +48,12 @@ class SmartAlarmStore(private val prefs: SharedPreferences) {
         get() = prefs.getLong(KEY_WINDOW_START_MS, 0L)
         set(v) = prefs.edit().putLong(KEY_WINDOW_START_MS, v).apply()
 
+    /** Enabled weekdays (Calendar.DAY_OF_WEEK: 1=Sun … 7=Sat). Empty = every day (backwards-compatible). */
+    var alarmWeekdays: Set<Int>
+        get() = prefs.getStringSet(KEY_WEEKDAYS, emptySet())
+            ?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
+        set(v) = prefs.edit().putStringSet(KEY_WEEKDAYS, v.map { it.toString() }.toSet()).apply()
+
     companion object {
         private const val PREFS = "noop_smart_alarm"
         private const val KEY_ENABLED = "alarm.enabled"
@@ -55,6 +61,7 @@ class SmartAlarmStore(private val prefs: SharedPreferences) {
         private const val KEY_WINDOW = "alarm.windowMinutes"
         private const val KEY_DEADLINE_MS = "alarm.scheduledDeadlineMs"
         private const val KEY_WINDOW_START_MS = "alarm.scheduledWindowStartMs"
+        private const val KEY_WEEKDAYS = "alarm.weekdays"
 
         const val MINUTES_PER_DAY = 24 * 60
         const val DEFAULT_TARGET = 6 * 60 + 30   // 06:30

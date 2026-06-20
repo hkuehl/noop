@@ -52,9 +52,9 @@ object SmartAlarmScheduler {
 
         val deadlineMin = (store.targetMinutes + store.windowMinutes)
         // The window's hard edge can roll past midnight (e.g. 23:50 + 30). Compute the next wall-clock
-        // occurrence of that absolute minute-of-day, then derive the window-start from it so the two
-        // edges stay on the same night even across the midnight boundary.
-        val deadline = nextOccurrence(deadlineMin % SmartAlarmStore.MINUTES_PER_DAY)
+        // occurrence of that absolute minute-of-day ON an enabled weekday, then derive the window-start
+        // from it so the two edges stay on the same night even across the midnight boundary.
+        val deadline = nextOccurrence(deadlineMin % SmartAlarmStore.MINUTES_PER_DAY, store.alarmWeekdays)
         val windowStartMs = deadline.timeInMillis - store.windowMinutes.toLong() * 60_000L
 
         scheduleExact(context, deadline.timeInMillis)
@@ -137,13 +137,21 @@ object SmartAlarmScheduler {
         )
     }
 
-    /** The next wall-clock occurrence (today or tomorrow) of an absolute minute-of-day. */
-    private fun nextOccurrence(minuteOfDay: Int): Calendar =
-        Calendar.getInstance().apply {
+    /** The next wall-clock occurrence of an absolute minute-of-day on an enabled weekday. */
+    private fun nextOccurrence(minuteOfDay: Int, weekdays: Set<Int> = emptySet()): Calendar {
+        val cal = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, minuteOfDay / 60)
             set(Calendar.MINUTE, minuteOfDay % 60)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
         }
+        if (weekdays.isEmpty()) return cal
+        for (i in 0 until 7) {
+            val dow = cal.get(Calendar.DAY_OF_WEEK)
+            if (weekdays.contains(dow)) return cal
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return cal
+    }
 }

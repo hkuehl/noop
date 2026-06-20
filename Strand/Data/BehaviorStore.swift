@@ -39,6 +39,8 @@ final class BehaviorStore: ObservableObject {
     @Published var smartAlarmEnabled: Bool { didSet { d.set(smartAlarmEnabled, forKey: K.alarmOn) } }
     /// Target wake time, minutes since local midnight.
     @Published var smartAlarmMinutes: Int { didSet { d.set(smartAlarmMinutes, forKey: K.alarmTime) } }
+    /// Enabled weekdays (Calendar weekday: 1=Sun … 7=Sat). Empty = every day (backwards-compatible).
+    @Published var smartAlarmWeekdays: Set<Int> { didSet { d.set(Array(smartAlarmWeekdays), forKey: K.alarmWeekdays) } }
 
     // MARK: Illness early-warning
     @Published var illnessWatch: Bool { didSet { d.set(illnessWatch, forKey: K.illness) } }
@@ -63,6 +65,7 @@ final class BehaviorStore: ObservableObject {
         static let stressUseResonance = "biofeedback.stressUseResonancePace"
         static let alarmOn = "behavior.smartAlarmEnabled"
         static let alarmTime = "behavior.smartAlarmMinutes"
+        static let alarmWeekdays = "behavior.smartAlarmWeekdays"
         // "behavior.smartAlarmWindow" retired: it was stored but never read (no wake-window
         // watcher ever shipped). The defaults key is left orphaned on purpose — harmless, and
         // preserved should a real light-sleep watcher ever land.
@@ -84,6 +87,7 @@ final class BehaviorStore: ObservableObject {
         stressUseResonancePace = d.object(forKey: K.stressUseResonance) as? Bool ?? true
         smartAlarmEnabled = d.object(forKey: K.alarmOn) as? Bool ?? false
         smartAlarmMinutes = d.object(forKey: K.alarmTime) as? Int ?? 7 * 60       // 07:00
+        smartAlarmWeekdays = Set((d.array(forKey: K.alarmWeekdays) as? [Int]) ?? [])
         illnessWatch = d.object(forKey: K.illness) as? Bool ?? false
         batteryAlerts = d.object(forKey: K.batteryAlerts) as? Bool ?? true
     }

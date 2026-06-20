@@ -176,6 +176,8 @@ struct AutomationsView: View {
                             .labelsHidden().datePickerStyle(.compact)
                     }
                     .frame(minHeight: 42).padding(.vertical, 4)
+                    rowDivider
+                    alarmWeekdayPicker
                 }
                 if behavior.smartAlarmEnabled {
                     Text("Experimental. NOOP arms the strap's own alarm and the strap acknowledges it, but a strap-driven wake-up hasn't been verified firing from a report yet — on WHOOP 4.0 or 5/MG — so please keep a backup alarm on your phone for now. We're confirming the exact firmware buzz pattern before we call this proven.")
@@ -187,6 +189,81 @@ struct AutomationsView: View {
             }
             .onChangeCompat(of: behavior.smartAlarmEnabled) { _ in model.applySmartAlarm() }
             .onChangeCompat(of: behavior.smartAlarmMinutes) { _ in model.applySmartAlarm() }
+            .onChangeCompat(of: behavior.smartAlarmWeekdays) { _ in model.applySmartAlarm() }
+        }
+    }
+
+    private var alarmWeekdayPicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                ForEach(Self.weekdayOrder, id: \.self) { dow in
+                    let selected = behavior.smartAlarmWeekdays.isEmpty || behavior.smartAlarmWeekdays.contains(dow)
+                    Text(Self.weekdaySymbol(dow))
+                        .font(StrandFont.caption)
+                        .foregroundStyle(selected ? StrandPalette.surfaceBase : StrandPalette.textSecondary)
+                        .frame(width: 28, height: 28)
+                        .background(selected ? StrandPalette.accent : StrandPalette.surfaceInset, in: Circle())
+                        .onTapGesture { toggleWeekday(dow) }
+                }
+            }
+            Text(alarmWeekdaySummary)
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textTertiary)
+        }
+        .padding(.vertical, 6)
+    }
+
+    private func toggleWeekday(_ dow: Int) {
+        var days = behavior.smartAlarmWeekdays
+        if days.isEmpty {
+            // Transitioning from "every day" → deselect this one day
+            days = Set(Self.weekdayOrder)
+            days.remove(dow)
+        } else if days.contains(dow) {
+            days.remove(dow)
+            if days.isEmpty { days = [] }  // all removed → back to "every day"
+        } else {
+            days.insert(dow)
+            if days.count == 7 { days = [] }  // all selected → "every day"
+        }
+        behavior.smartAlarmWeekdays = days
+    }
+
+    private var alarmWeekdaySummary: String {
+        let days = behavior.smartAlarmWeekdays
+        if days.isEmpty || days.count == 7 { return "Every day" }
+        if days == Set([2, 3, 4, 5, 6]) { return "Weekdays" }
+        if days == Set([1, 7]) { return "Weekends" }
+        let sorted = Self.weekdayOrder.filter { days.contains($0) }
+        return sorted.map { Self.weekdayShortName($0) }.joined(separator: ", ")
+    }
+
+    // Monday-first order for display
+    private static let weekdayOrder = [2, 3, 4, 5, 6, 7, 1]
+
+    private static func weekdaySymbol(_ dow: Int) -> String {
+        switch dow {
+        case 1: return "S"
+        case 2: return "M"
+        case 3: return "T"
+        case 4: return "W"
+        case 5: return "T"
+        case 6: return "F"
+        case 7: return "S"
+        default: return "?"
+        }
+    }
+
+    private static func weekdayShortName(_ dow: Int) -> String {
+        switch dow {
+        case 1: return "Sun"
+        case 2: return "Mon"
+        case 3: return "Tue"
+        case 4: return "Wed"
+        case 5: return "Thu"
+        case 6: return "Fri"
+        case 7: return "Sat"
+        default: return "?"
         }
     }
 

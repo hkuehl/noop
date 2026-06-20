@@ -567,12 +567,29 @@ final class AppModel: ObservableObject {
     /// fires even if the Mac is asleep / NOOP is closed. No-op until bonded (send is gated on bond).
     func applySmartAlarm() {
         guard behavior.smartAlarmEnabled else { ble.disableStrapAlarm(); return }
+        guard let next = nextAlarmDate() else { ble.disableStrapAlarm(); return }
+        ble.armStrapAlarm(at: next)
+    }
+
+    /// Compute the next alarm fire date respecting the weekday selection.
+    /// Returns nil if the weekday set is non-empty but contains no valid days (1–7).
+    private func nextAlarmDate() -> Date? {
         let cal = Calendar.current
         let now = Date()
-        var next = cal.date(bySettingHour: behavior.smartAlarmMinutes / 60,
-                            minute: behavior.smartAlarmMinutes % 60, second: 0, of: now) ?? now
-        if next <= now { next = cal.date(byAdding: .day, value: 1, to: next) ?? next }
-        ble.armStrapAlarm(at: next)
+        let weekdays = behavior.smartAlarmWeekdays
+        let hour = behavior.smartAlarmMinutes / 60
+        let minute = behavior.smartAlarmMinutes % 60
+
+        for offset in 0..<8 {
+            guard let candidate = cal.date(byAdding: .day, value: offset, to: now),
+                  let fire = cal.date(bySettingHour: hour, minute: minute, second: 0, of: candidate)
+            else { continue }
+            if fire <= now { continue }
+            if weekdays.isEmpty { return fire }
+            let dow = cal.component(.weekday, from: fire)
+            if weekdays.contains(dow) { return fire }
+        }
+        return nil
     }
 
     /// Re-arms the single-instant firmware alarm once per day (just after local midnight) so a
