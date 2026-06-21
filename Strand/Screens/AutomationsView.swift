@@ -167,6 +167,9 @@ struct AutomationsView: View {
             VStack(spacing: 0) {
                 ToggleRow(label: "Enable smart alarm", help: "Arms the strap to buzz at your wake time.",
                           isOn: $behavior.smartAlarmEnabled)
+                .onChangeCompat(of: behavior.smartAlarmEnabled) { _ in
+                    if behavior.smartAlarmEnabled { AutomationNotifier.requestAuthorization() }
+                }
                 if behavior.smartAlarmEnabled {
                     rowDivider
                     HStack {
@@ -292,6 +295,9 @@ struct AutomationsView: View {
                 ToggleRow(label: "Enable inactivity reminder",
                           help: "Buzzes after you've been sitting past your threshold.",
                           isOn: $inactivity.enabled)
+                .onChangeCompat(of: inactivity.enabled) { _ in
+                    if inactivity.enabled { AutomationNotifier.requestAuthorization() }
+                }
                 if inactivity.enabled {
                     if !notifMasterOn {
                         Text("Notifications are off, so this can't buzz yet — turn on the master switch in Notifications to let it through.")

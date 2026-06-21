@@ -1689,6 +1689,7 @@ class WhoopBleClient(
                     handler.post { buzz(decision.buzzLoops) }
                     val mins = ((decision.bout?.durationS ?: 0.0) / 60).toInt()
                     log("Inactivity: nudged after a $mins-min sedentary stretch.")
+                    com.noop.notif.AutomationNotifier.postInactivity(context, mins)
                 }
             } catch (t: Throwable) {
                 log("Inactivity: check failed (${t.message})")
@@ -2816,6 +2817,9 @@ class WhoopBleClient(
                                 }
                                 ev.startsWith("WRIST_OFF") -> {
                                     if (_state.value.worn) _state.value = _state.value.copy(worn = false)
+                                }
+                                ev.startsWith("STRAP_DRIVEN_ALARM_EXECUTED") -> {
+                                    com.noop.notif.AutomationNotifier.postSmartAlarm(context)
                                 }
                             }
                         }

@@ -1908,6 +1908,7 @@ public final class BLEManager: NSObject, ObservableObject {
                 send(.runHapticsPattern, payload: [2, UInt8(clamping: decision.buzzLoops), 0, 0, 0])
                 let mins = Int((decision.bout?.durationS ?? 0) / 60)
                 log("Inactivity: nudged after a \(mins)-min sedentary stretch.")
+                AutomationNotifier.postInactivity(minutes: mins)
             }
         }
     }

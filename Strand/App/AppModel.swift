@@ -200,6 +200,7 @@ final class AppModel: ObservableObject {
         live.onSmartAlarmFired = { [weak self] in
             guard let self, self.behavior.smartAlarmEnabled else { return }
             self.applySmartAlarm()
+            AutomationNotifier.postSmartAlarm()
         }
         // Strap battery alerts (#368): low-battery warning + full-charge note. The notifier self-gates
         // on the user's setting and the OS authorization, and carries its own persisted once-per-
